@@ -240,7 +240,6 @@ public class TestDataService {
             ClientDto clientDto = ClientDto.builder()
                     .name("testName" + random.nextInt(1241241241))
                     .pricePerHour(random.nextInt(1000, 100000))
-                    .description("testDescription" + random.nextInt(312312412))
                     .active(random.nextBoolean())
                     .phone(getRandomPhoneNumber(random))
                     .build();
