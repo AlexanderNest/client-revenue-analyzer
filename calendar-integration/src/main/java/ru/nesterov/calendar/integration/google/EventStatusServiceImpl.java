@@ -46,21 +46,21 @@ public class EventStatusServiceImpl implements EventStatusService {
     }
 
     public EventStatus getEventStatus(PrimaryEventData primaryEventData) {
-        if (successColorCodes.contains(primaryEventData.getColorId())) {
+        if (successColorCodes.contains(primaryEventData.getColorHex())) {
             return EventStatus.SUCCESS;
-        } else if (plannedColorCodes.contains(primaryEventData.getColorId())) {
+        } else if (plannedColorCodes.contains(primaryEventData.getColorHex())) {
             return EventStatus.PLANNED;
-        } else if (plannedCancelledColorCodes.contains(primaryEventData.getColorId())) {
+        } else if (plannedCancelledColorCodes.contains(primaryEventData.getColorHex())) {
             return EventStatus.PLANNED_CANCELLED;
-        } else if (requiresShiftColorCodes.contains(primaryEventData.getColorId())) {
+        } else if (requiresShiftColorCodes.contains(primaryEventData.getColorHex())) {
             return EventStatus.REQUIRES_SHIFT;
-        } else if (unplannedCancelledColorCodes.contains(primaryEventData.getColorId())) {
+        } else if (unplannedCancelledColorCodes.contains(primaryEventData.getColorHex())) {
             return EventStatus.UNPLANNED_CANCELLED;
-        } else if (promoColorCodes.contains(primaryEventData.getColorId())) {
+        } else if (promoColorCodes.contains(primaryEventData.getColorHex())) {
             return EventStatus.PROMO;
         }
 
-        throw new UnknownEventColorIdIntegrationException(primaryEventData.getColorId(), primaryEventData.getName(), primaryEventData.getEventStart());
+        throw new UnknownEventColorIdIntegrationException(primaryEventData.getColorHex(), primaryEventData.getName(), primaryEventData.getEventStart());
     }
 
     public String getColorId(EventStatus eventStatus) {

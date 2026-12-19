@@ -3,18 +3,14 @@ package ru.nesterov.calendar.integration.google;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.api.client.googleapis.batch.BatchRequest;
 import com.google.api.client.googleapis.batch.json.JsonBatchCallback;
-import com.google.api.client.googleapis.javanet.GoogleNetHttpTransport;
 import com.google.api.client.googleapis.json.GoogleJsonError;
 import com.google.api.client.http.HttpHeaders;
-import com.google.api.client.json.gson.GsonFactory;
 import com.google.api.client.util.DateTime;
 import com.google.api.services.calendar.Calendar;
-import com.google.api.services.calendar.CalendarScopes;
 import com.google.api.services.calendar.model.Event;
 import com.google.api.services.calendar.model.EventDateTime;
 import com.google.api.services.calendar.model.Events;
-import com.google.auth.http.HttpCredentialsAdapter;
-import com.google.auth.oauth2.GoogleCredentials;
+import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -33,9 +29,7 @@ import ru.nesterov.calendar.integration.service.EventStatusService;
 import ru.nesterov.calendar.integration.util.PlainTextMapper;
 
 import javax.annotation.Nullable;
-import java.io.FileInputStream;
 import java.io.IOException;
-import java.security.GeneralSecurityException;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -83,6 +77,7 @@ import java.util.stream.Stream;
 @Slf4j
 @Component
 @ConditionalOnProperty("app.google.calendar.integration.enabled")
+@RequiredArgsConstructor
 public class GoogleCalendarClient implements CalendarClient {
     private static final String DEFAULT_EVENT_TYPE = "default";
     /**
@@ -93,26 +88,10 @@ public class GoogleCalendarClient implements CalendarClient {
     private static final int EVENT_ALREADY_DELETED_CODE = 410;
 
     private final Calendar calendar;
-    private final GoogleCalendarProperties properties;
     private final ObjectMapper objectMapper;
     private final EventStatusService eventStatusService;
+    private final GoogleCalendarColorService colorService;
 
-    public GoogleCalendarClient(GoogleCalendarProperties properties, ObjectMapper objectMapper,
-                                EventStatusService eventStatusService) throws GeneralSecurityException, IOException {
-        this.properties = properties;
-        this.objectMapper = objectMapper;
-        this.eventStatusService = eventStatusService;
-        this.calendar = createCalendarService();
-    }
-
-    private Calendar createCalendarService() throws GeneralSecurityException, IOException {
-        GoogleCredentials credentials = GoogleCredentials.fromStream(new FileInputStream(properties.getServiceAccountFilePath()))
-                .createScoped(List.of(CalendarScopes.CALENDAR));
-
-        return new Calendar.Builder(GoogleNetHttpTransport.newTrustedTransport(), GsonFactory.getDefaultInstance(), new HttpCredentialsAdapter(credentials))
-                .setApplicationName(properties.getApplicationName())
-                .build();
-    }
 
     public List<EventDto> getEventsBetweenDates(String calendarId, CalendarType calendarType, LocalDateTime leftDate, LocalDateTime rightDate) {
         return getEventsBetweenDatesInternal(calendarId, calendarType, leftDate, rightDate, null);
@@ -154,7 +133,7 @@ public class GoogleCalendarClient implements CalendarClient {
                 Event newEvent = new Event()
                         .setSummary(eventToCreate.getSummary())
                         .setDescription(eventToCreate.getDescription())
-                        .setColorId(colorId)
+                        .setColorId(colorId) //TODO тут логиканова по выбору цвета
                         .setStart(new EventDateTime().setDateTime(new DateTime(eventToCreate.getStart())))
                         .setEnd(new EventDateTime().setDateTime(new DateTime(eventToCreate.getEnd())));
 
@@ -259,7 +238,7 @@ public class GoogleCalendarClient implements CalendarClient {
         Stream<EventDto> eventDtoStream = events.stream()
                 .flatMap(e -> e.getItems().stream())
                 .filter(this::isDefaultEvent)
-                .map(event -> buildEvent(event, calendarType));
+                .map(event -> buildEvent(event, calendarType, calendarId));
 
         if (eventName != null) {
             eventDtoStream = eventDtoStream.filter(eventDto -> eventDto.getSummary().equals(eventName));
@@ -318,7 +297,7 @@ public class GoogleCalendarClient implements CalendarClient {
         return events;
     }
 
-    private EventDto buildEvent(com.google.api.services.calendar.model.Event event, CalendarType calendarType) {
+    private EventDto buildEvent(com.google.api.services.calendar.model.Event event, CalendarType calendarType, String calendarId) {
         EventStatus eventStatus;
         if (calendarType == CalendarType.CANCELLED) {
             eventStatus = EventStatus.UNPLANNED_CANCELLED; // TODO если ивент пришел из отмененного календаря, то надо тоже высчитывать статус, они там не только незапланированные. поэтому сейчас учитываем этот календарь некорректно
@@ -326,7 +305,7 @@ public class GoogleCalendarClient implements CalendarClient {
             eventStatus = null;
         } else {
             PrimaryEventData primaryEventData = PrimaryEventData.builder()
-                    .colorId(event.getColorId())
+                    .colorHex(colorService.getColorHex(event, calendarId))
                     .name(event.getSummary())
                     .eventStart(event.getStart().getDateTime())
                     .build();
