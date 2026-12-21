@@ -35,6 +35,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.Iterator;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -86,11 +87,13 @@ public class GoogleCalendarClient implements CalendarClient {
     private static final int MAX_BATCH_SIZE = 50;
     private static final int EVENT_NOT_FOUND_CODE = 404;
     private static final int EVENT_ALREADY_DELETED_CODE = 410;
+    private static final int EVENT_LABEL_VERSION = 1;
 
     private final Calendar calendar;
     private final ObjectMapper objectMapper;
     private final EventStatusService eventStatusService;
     private final GoogleCalendarColorService colorService;
+    private final GoogleCalendarLabelService labelService;
 
 
     public List<EventDto> getEventsBetweenDates(String calendarId, CalendarType calendarType, LocalDateTime leftDate, LocalDateTime rightDate) {
@@ -106,11 +109,15 @@ public class GoogleCalendarClient implements CalendarClient {
     public List<ResponseCreateEventDto> createEvents(String calendarId, List<CreateEventDto> createEventDtoList) {
         List<ResponseCreateEventDto> responseList = new ArrayList<>();
         List<GoogleJsonError> errors = new ArrayList<>();
+        List<String> labelIds = resolveLabelIds(calendarId, createEventDtoList);
+        Iterator<String> labelIdsIterator = labelIds.iterator();
 
         for (List<CreateEventDto> eventsChunk : partition(createEventDtoList, MAX_BATCH_SIZE)) {
             BatchRequest batchRequest = calendar.batch(httpRequest -> httpRequest.setReadTimeout(3 * 60000));
 
             for (CreateEventDto eventToCreate : eventsChunk) {
+                String labelId = labelIdsIterator.next();
+
                 JsonBatchCallback<Event> callback = new JsonBatchCallback<>() {
                     @Override
                     public void onFailure(GoogleJsonError e, HttpHeaders responseHeaders) {
@@ -128,16 +135,16 @@ public class GoogleCalendarClient implements CalendarClient {
                     }
                 };
 
-                String colorId = eventStatusService.getColorId(eventToCreate.getStatus());
-
                 Event newEvent = new Event()
                         .setSummary(eventToCreate.getSummary())
                         .setDescription(eventToCreate.getDescription())
-                        .setColorId(colorId) //TODO тут логиканова по выбору цвета
+                        .setEventLabelId(labelId)
                         .setStart(new EventDateTime().setDateTime(new DateTime(eventToCreate.getStart())))
                         .setEnd(new EventDateTime().setDateTime(new DateTime(eventToCreate.getEnd())));
 
-                calendar.events().insert(calendarId, newEvent).queue(batchRequest, callback);
+                calendar.events().insert(calendarId, newEvent)
+                        .setEventLabelVersion(EVENT_LABEL_VERSION)
+                        .queue(batchRequest, callback);
             }
 
             batchRequest.execute();
@@ -153,6 +160,17 @@ public class GoogleCalendarClient implements CalendarClient {
         }
 
         return responseList;
+    }
+
+    private List<String> resolveLabelIds(String calendarId, List<CreateEventDto> createEventDtoList) {
+        List<String> labelIds = new ArrayList<>();
+
+        for (CreateEventDto eventToCreate : createEventDtoList) {
+            String colorHex = eventStatusService.getColorId(eventToCreate.getStatus());
+            labelIds.add(labelService.getLabelIdByHex(calendarId, colorHex));
+        }
+
+        return labelIds;
     }
 
     @SneakyThrows
