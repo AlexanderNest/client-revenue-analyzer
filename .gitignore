@@ -39,3 +39,4 @@ build/
 /core/data/
 .codiumai
 /web/src/main/resources/application-local.properties
+/web/src/test/resources/application-local.properties
