@@ -65,12 +65,12 @@ public class EventsAnalyzerServiceImpl implements EventsAnalyzerService {
         return getStatisticsOfClientMeetings(userDto, eventDtos);
     }
 
-
     private ClientMeetingsStatistic createEmptyStatistic(GetStatisticsByClientMeetingsDto statsDto) {
         Client client = clientRepository.findClientByNameAndUserId(statsDto.getClientName(), statsDto.getUserDto().getId());
         if (client == null) {
             throw new ClientNotFoundException(statsDto.getClientName());
         }
+
         return createStatistic(client, LocalDateTime.now());
     }
 
