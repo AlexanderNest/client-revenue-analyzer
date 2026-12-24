@@ -67,15 +67,6 @@ public class EventsAnalyzerServiceImpl implements EventsAnalyzerService {
 
 
     private ClientMeetingsStatistic createEmptyStatistic(GetStatisticsByClientMeetingsDto statsDto) {
-//        Client client = clientRepository.findClientByNameAndUserId(statsDto.getClientName(), statsDto.getUserDto().getId());
-//        if (client == null) {
-//            throw new ClientNotFoundException(statsDto.getClientName());
-//        }
-//
-//        ClientMeetingsStatistic emptyStat = new ClientMeetingsStatistic(clientService.getPricePerHourForDate(client, LocalDateTime.now()));
-//        emptyStat.setName(client.getName());
-//        return emptyStat;
-
         Client client = clientRepository.findClientByNameAndUserId(statsDto.getClientName(), statsDto.getUserDto().getId());
         if (client == null) {
             throw new ClientNotFoundException(statsDto.getClientName());
@@ -97,44 +88,6 @@ public class EventsAnalyzerServiceImpl implements EventsAnalyzerService {
     }
 
     private Map<String, ClientMeetingsStatistic> getStatisticsOfClientMeetings(UserDto userDto, List<EventDto> eventDtos) {
-//        Map<String, ClientMeetingsStatistic> meetingsStatistics = new HashMap<>();
-//        for (EventDto eventDto : eventDtos) {
-//            EventStatus eventStatus = eventDto.getStatus();
-//            Client client = clientRepository.findClientByNameAndUserId(eventDto.getSummary(), userDto.getId());
-//            ClientMeetingsStatistic clientMeetingsStatistic = meetingsStatistics.get(eventDto.getSummary());
-//            if (clientMeetingsStatistic == null) {
-//                if (client == null) {
-//                    throw new ClientNotFoundException(eventDto.getSummary());
-//                }
-//
-//                clientMeetingsStatistic = new ClientMeetingsStatistic(clientService.getPricePerHourForDate(client, eventDto.getStart()));
-//                clientMeetingsStatistic.setName(client.getName());
-//                clientMeetingsStatistic.setId(client.getId());
-//                clientMeetingsStatistic.setDescription(client.getDescription());
-//                clientMeetingsStatistic.setStartDate(client.getStartDate());
-//                clientMeetingsStatistic.setPhone(client.getPhone());
-//                clientMeetingsStatistic.setAcquisitionSource(client.getAcquisitionSource());
-//                meetingsStatistics.put(eventDto.getSummary(), clientMeetingsStatistic);
-//            }
-//
-//            if (eventStatus == EventStatus.SUCCESS) {
-//                handleSuccessfulEvent(clientMeetingsStatistic, eventDto, client);
-//            } else if (eventStatus == EventStatus.PLANNED_CANCELLED || eventStatus == EventStatus.UNPLANNED_CANCELLED && EventExtensionService.isPlannedStatus(eventDto)) {
-//                handlePlannedCancelledEvent(clientMeetingsStatistic, eventDto);
-//            } else if (eventStatus == EventStatus.UNPLANNED_CANCELLED) {
-//                handleUnplannedCancelledEvent(clientMeetingsStatistic, eventDto);
-//            } else if (eventStatus == EventStatus.PROMO) {
-//                handlePromoEvent(clientMeetingsStatistic, eventDto);
-//            } else if (eventStatus == EventStatus.PLANNED) {
-//                clientMeetingsStatistic.increasePlannedEvents(1);
-//            } else if (eventStatus == EventStatus.REQUIRES_SHIFT) {
-//                clientMeetingsStatistic.increaseRequiresShiftEvents(1);
-//            }
-//        }
-//
-//        return meetingsStatistics;
-
-
         Map<String, ClientMeetingsStatistic> meetingsStatistics = new HashMap<>();
         for (EventDto eventDto : eventDtos) {
             EventStatus eventStatus = eventDto.getStatus();
@@ -151,24 +104,20 @@ public class EventsAnalyzerServiceImpl implements EventsAnalyzerService {
 
             if (eventStatus == EventStatus.SUCCESS) {
                 handleSuccessfulEvent(clientMeetingsStatistic, eventDto, client);
-
             } else if (eventStatus == EventStatus.PLANNED_CANCELLED || eventStatus == EventStatus.UNPLANNED_CANCELLED
                     && EventExtensionService.isPlannedStatus(eventDto)) {
                 handlePlannedCancelledEvent(clientMeetingsStatistic, eventDto);
-
             } else if (eventStatus == EventStatus.UNPLANNED_CANCELLED) {
                 handleUnplannedCancelledEvent(clientMeetingsStatistic, eventDto);
-
             } else if (eventStatus == EventStatus.PROMO) {
                 handlePromoEvent(clientMeetingsStatistic, eventDto);
-
             } else if (eventStatus == EventStatus.PLANNED) {
                 clientMeetingsStatistic.increasePlannedEvents(1);
-
             } else if (eventStatus == EventStatus.REQUIRES_SHIFT) {
                 clientMeetingsStatistic.increaseRequiresShiftEvents(1);
             }
         }
+
         return meetingsStatistics;
     }
 
