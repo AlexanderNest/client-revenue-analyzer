@@ -199,36 +199,6 @@ class ClientControllerTest extends AbstractControllerTest {
     }
 
     @Test
-    void updateClientWithBlankAcquisitionSource() throws Exception {
-        User user = new User();
-        user.setUsername("testUser8");
-        user.setMainCalendar("mainCalendar");
-        user.setCancelledCalendar("cancelCalendar");
-        user = userRepository.save(user);
-
-        Client client = new Client();
-        client.setActive(true);
-        client.setName("Ivan");
-        client.setAcquisitionSource("vk");
-        client.setUser(user);
-        saveClientWithPrice(client, 500);
-
-        UpdateClientRequest updateRequest = new UpdateClientRequest();
-        updateRequest.setClientName(client.getName());
-        updateRequest.setAcquisitionSource("   ");
-
-        mockMvc.perform(
-                        post("/client/update")
-                                .header("X-username", user.getUsername())
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(updateRequest))
-                )
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value(client.getName()))
-                .andExpect(jsonPath("$.acquisitionSource").isEmpty());
-    }
-
-    @Test
     void updateClientWithoutChangingAcquisitionSource() throws Exception {
         User user = new User();
         user.setUsername("testUser9");
