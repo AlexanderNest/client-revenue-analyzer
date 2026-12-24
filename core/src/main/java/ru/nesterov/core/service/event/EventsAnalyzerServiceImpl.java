@@ -71,9 +71,20 @@ public class EventsAnalyzerServiceImpl implements EventsAnalyzerService {
             throw new ClientNotFoundException(statsDto.getClientName());
         }
 
-        ClientMeetingsStatistic emptyStat = new ClientMeetingsStatistic(clientService.getPricePerHourForDate(client, LocalDateTime.now()));
-        emptyStat.setName(client.getName());
-        return emptyStat;
+        return createStatistic(client, LocalDateTime.now());
+    }
+
+    private ClientMeetingsStatistic createStatistic(Client client, LocalDateTime date) {
+        double price = clientService.getPricePerHourForDate(client, date);
+
+        ClientMeetingsStatistic statistic = new ClientMeetingsStatistic(price);
+        statistic.setName(client.getName());
+        statistic.setId(client.getId());
+        statistic.setDescription(client.getDescription());
+        statistic.setStartDate(client.getStartDate());
+        statistic.setPhone(client.getPhone());
+        statistic.setAcquisitionSource(client.getAcquisitionSource());
+        return statistic;
     }
 
     private Map<String, ClientMeetingsStatistic> getStatisticsOfClientMeetings(UserDto userDto, List<EventDto> eventDtos) {
@@ -81,24 +92,20 @@ public class EventsAnalyzerServiceImpl implements EventsAnalyzerService {
         for (EventDto eventDto : eventDtos) {
             EventStatus eventStatus = eventDto.getStatus();
             Client client = clientRepository.findClientByNameAndUserId(eventDto.getSummary(), userDto.getId());
+
             ClientMeetingsStatistic clientMeetingsStatistic = meetingsStatistics.get(eventDto.getSummary());
             if (clientMeetingsStatistic == null) {
                 if (client == null) {
                     throw new ClientNotFoundException(eventDto.getSummary());
                 }
-
-                clientMeetingsStatistic = new ClientMeetingsStatistic(clientService.getPricePerHourForDate(client, eventDto.getStart()));
-                clientMeetingsStatistic.setName(client.getName());
-                clientMeetingsStatistic.setId(client.getId());
-                clientMeetingsStatistic.setDescription(client.getDescription());
-                clientMeetingsStatistic.setStartDate(client.getStartDate());
-                clientMeetingsStatistic.setPhone(client.getPhone());
+                clientMeetingsStatistic = createStatistic(client, eventDto.getStart());
                 meetingsStatistics.put(eventDto.getSummary(), clientMeetingsStatistic);
             }
 
             if (eventStatus == EventStatus.SUCCESS) {
                 handleSuccessfulEvent(clientMeetingsStatistic, eventDto, client);
-            } else if (eventStatus == EventStatus.PLANNED_CANCELLED || eventStatus == EventStatus.UNPLANNED_CANCELLED && EventExtensionService.isPlannedStatus(eventDto)) {
+            } else if (eventStatus == EventStatus.PLANNED_CANCELLED || eventStatus == EventStatus.UNPLANNED_CANCELLED
+                    && EventExtensionService.isPlannedStatus(eventDto)) {
                 handlePlannedCancelledEvent(clientMeetingsStatistic, eventDto);
             } else if (eventStatus == EventStatus.UNPLANNED_CANCELLED) {
                 handleUnplannedCancelledEvent(clientMeetingsStatistic, eventDto);
@@ -135,7 +142,7 @@ public class EventsAnalyzerServiceImpl implements EventsAnalyzerService {
         clientMeetingsStatistic.increaseNotPlannedCancelledEvents(1);
     }
 
-    private void handlePromoEvent(ClientMeetingsStatistic clientMeetingsStatistic, EventDto eventDto){
+    private void handlePromoEvent(ClientMeetingsStatistic clientMeetingsStatistic, EventDto eventDto) {
         double eventDuration = eventService.getEventDuration(eventDto);
         clientMeetingsStatistic.increasePromoHours(eventDuration);
         clientMeetingsStatistic.increasePromoEvents(1);

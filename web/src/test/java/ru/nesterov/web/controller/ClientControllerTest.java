@@ -1,5 +1,6 @@
 package ru.nesterov.web.controller;
 
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -43,6 +44,7 @@ class ClientControllerTest extends AbstractControllerTest {
         createClientRequest.setPricePerHour(100);
         createClientRequest.setIdGenerationNeeded(false);
         createClientRequest.setPhone("89001112233");
+        createClientRequest.setAcquisitionSource("instagram");
 
         mockMvc.perform(
                 post(CREATE_CLIENT_URL)
@@ -56,6 +58,7 @@ class ClientControllerTest extends AbstractControllerTest {
                 .andExpect(jsonPath("$.description").value("desc"))
                 .andExpect(jsonPath("$.active").value(true))
                 .andExpect(jsonPath("$.phone").value("89001112233"))
+                .andExpect(jsonPath("$.acquisitionSource").value("instagram"))
                 .andExpect(jsonPath("$.pricePerHour").value(100));
     }
 
@@ -168,6 +171,7 @@ class ClientControllerTest extends AbstractControllerTest {
         client.setName("oldName");
         client.setDescription("oldDesc");
         client.setPhone("89000000000");
+        client.setAcquisitionSource("referral");
         client.setUser(user);
         saveClientWithPrice(client, 500);
 
@@ -176,6 +180,7 @@ class ClientControllerTest extends AbstractControllerTest {
         updateRequest.setNewName("newName");
         updateRequest.setDescription("newDesc");
         updateRequest.setPhone("89999999999");
+        updateRequest.setAcquisitionSource("instagram");
         updateRequest.setPricePerHour(1000);
         updateRequest.setIdGenerationNeeded(false);
 
@@ -189,7 +194,51 @@ class ClientControllerTest extends AbstractControllerTest {
                 .andExpect(jsonPath("$.name").value(updateRequest.getNewName()))
                 .andExpect(jsonPath("$.description").value(updateRequest.getDescription()))
                 .andExpect(jsonPath("$.phone").value(updateRequest.getPhone()))
+                .andExpect(jsonPath("$.acquisitionSource").value(updateRequest.getAcquisitionSource()))
                 .andExpect(jsonPath("$.pricePerHour").value(updateRequest.getPricePerHour()));
+    }
+
+    @Test
+    void updateClientWithoutChangingAcquisitionSource() throws Exception {
+        User user = new User();
+        user.setUsername("testUser9");
+        user.setMainCalendar("mainCalendar");
+        user.setCancelledCalendar("cancelCalendar");
+        user = userRepository.save(user);
+
+        Client client = new Client();
+        client.setActive(true);
+        client.setName("Anna");
+        client.setDescription("oldDesc");
+        client.setAcquisitionSource("telegram");
+        client.setUser(user);
+        saveClientWithPrice(client, 500);
+
+        UpdateClientRequest updateRequest = new UpdateClientRequest();
+        updateRequest.setClientName(client.getName());
+        updateRequest.setDescription("newDesc");
+
+        ObjectNode requestBody = objectMapper.valueToTree(updateRequest);
+        requestBody.remove("acquisitionSource");
+
+        mockMvc.perform(
+                        post("/client/update")
+                                .header("X-username", user.getUsername())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(requestBody))
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.description").value(updateRequest.getDescription()))
+                .andExpect(jsonPath("$.acquisitionSource").value("telegram"));
+
+        mockMvc.perform(
+                        post(GET_ACTIVE_CLIENTS_URL)
+                                .header("X-username", user.getUsername())
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].name").value(client.getName()))
+                .andExpect(jsonPath("$[0].description").value(updateRequest.getDescription()))
+                .andExpect(jsonPath("$[0].acquisitionSource").value("telegram"));
     }
 
     @Test
