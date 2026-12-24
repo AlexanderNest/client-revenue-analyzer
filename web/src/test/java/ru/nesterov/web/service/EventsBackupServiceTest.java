@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import ru.nesterov.calendar.integration.google.GoogleCalendarClient;
@@ -13,6 +14,7 @@ import ru.nesterov.core.repository.EventsBackupRepository;
 import ru.nesterov.core.repository.UserRepository;
 import ru.nesterov.core.service.dto.EventBackupDto;
 import ru.nesterov.core.service.event.EventsBackupService;
+import ru.nesterov.web.config.TestGoogleCalendarConfig;
 
 import java.time.LocalDateTime;
 
@@ -21,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 @AutoConfigureMockMvc
 @SpringBootTest
 @TestPropertySource(properties = ("app.calendar.events.backup.enabled=true"))
+@Import(TestGoogleCalendarConfig.class)
 public class EventsBackupServiceTest {
     @Autowired
     private UserRepository userRepository;

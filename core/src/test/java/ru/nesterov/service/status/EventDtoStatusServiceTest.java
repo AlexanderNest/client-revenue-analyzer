@@ -31,12 +31,12 @@ public class EventDtoStatusServiceTest {
     @Test
     public void getSuccessStatusTest() {
         PrimaryEventData primaryEventData2 = PrimaryEventData.builder()
-                .colorId("2")
+                .colorHex("2")
                 .build();
         EventStatus status2 = eventStatusService.getEventStatus(primaryEventData2);
 
         PrimaryEventData primaryEventData10 = PrimaryEventData.builder()
-                .colorId("10")
+                .colorHex("10")
                 .build();
 
         EventStatus status10 = eventStatusService.getEventStatus(primaryEventData10);
@@ -48,7 +48,7 @@ public class EventDtoStatusServiceTest {
     @Test
     public void getPlannedCancelledStatusTest() {
         PrimaryEventData primaryEventData6 = PrimaryEventData.builder()
-                .colorId("6")
+                .colorHex("6")
                 .build();
 
         EventStatus status11 = eventStatusService.getEventStatus(primaryEventData6);
@@ -59,7 +59,7 @@ public class EventDtoStatusServiceTest {
     @Test
     public void getUnplannedCancelledStatusTest() {
         PrimaryEventData primaryEventData11 = PrimaryEventData.builder()
-                .colorId("11")
+                .colorHex("11")
                 .build();
 
         EventStatus status11 = eventStatusService.getEventStatus(primaryEventData11);
@@ -70,7 +70,7 @@ public class EventDtoStatusServiceTest {
     @Test
     public void getRequiresShiftStatusTest() {
         PrimaryEventData primaryEventData5 = PrimaryEventData.builder()
-                .colorId("5")
+                .colorHex("5")
                 .build();
 
         EventStatus status5 = eventStatusService.getEventStatus(primaryEventData5);
@@ -90,7 +90,7 @@ public class EventDtoStatusServiceTest {
     @Test
     public void getPromoStatusTest() {
         PrimaryEventData primaryEventData9 = PrimaryEventData.builder()
-                .colorId("9")
+                .colorHex("9")
                 .build();
 
         EventStatus eventStatus = eventStatusService.getEventStatus(primaryEventData9);

@@ -3,18 +3,14 @@ package ru.nesterov.calendar.integration.google;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.api.client.googleapis.batch.BatchRequest;
 import com.google.api.client.googleapis.batch.json.JsonBatchCallback;
-import com.google.api.client.googleapis.javanet.GoogleNetHttpTransport;
 import com.google.api.client.googleapis.json.GoogleJsonError;
 import com.google.api.client.http.HttpHeaders;
-import com.google.api.client.json.gson.GsonFactory;
 import com.google.api.client.util.DateTime;
 import com.google.api.services.calendar.Calendar;
-import com.google.api.services.calendar.CalendarScopes;
 import com.google.api.services.calendar.model.Event;
 import com.google.api.services.calendar.model.EventDateTime;
 import com.google.api.services.calendar.model.Events;
-import com.google.auth.http.HttpCredentialsAdapter;
-import com.google.auth.oauth2.GoogleCredentials;
+import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -33,14 +29,13 @@ import ru.nesterov.calendar.integration.service.EventStatusService;
 import ru.nesterov.calendar.integration.util.PlainTextMapper;
 
 import javax.annotation.Nullable;
-import java.io.FileInputStream;
 import java.io.IOException;
-import java.security.GeneralSecurityException;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.Iterator;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -83,6 +78,7 @@ import java.util.stream.Stream;
 @Slf4j
 @Component
 @ConditionalOnProperty("app.google.calendar.integration.enabled")
+@RequiredArgsConstructor
 public class GoogleCalendarClient implements CalendarClient {
     private static final String DEFAULT_EVENT_TYPE = "default";
     /**
@@ -91,28 +87,14 @@ public class GoogleCalendarClient implements CalendarClient {
     private static final int MAX_BATCH_SIZE = 50;
     private static final int EVENT_NOT_FOUND_CODE = 404;
     private static final int EVENT_ALREADY_DELETED_CODE = 410;
+    private static final int EVENT_LABEL_VERSION = 1;
 
     private final Calendar calendar;
-    private final GoogleCalendarProperties properties;
     private final ObjectMapper objectMapper;
     private final EventStatusService eventStatusService;
+    private final GoogleCalendarColorService colorService;
+    private final GoogleCalendarLabelService labelService;
 
-    public GoogleCalendarClient(GoogleCalendarProperties properties, ObjectMapper objectMapper,
-                                EventStatusService eventStatusService) throws GeneralSecurityException, IOException {
-        this.properties = properties;
-        this.objectMapper = objectMapper;
-        this.eventStatusService = eventStatusService;
-        this.calendar = createCalendarService();
-    }
-
-    private Calendar createCalendarService() throws GeneralSecurityException, IOException {
-        GoogleCredentials credentials = GoogleCredentials.fromStream(new FileInputStream(properties.getServiceAccountFilePath()))
-                .createScoped(List.of(CalendarScopes.CALENDAR));
-
-        return new Calendar.Builder(GoogleNetHttpTransport.newTrustedTransport(), GsonFactory.getDefaultInstance(), new HttpCredentialsAdapter(credentials))
-                .setApplicationName(properties.getApplicationName())
-                .build();
-    }
 
     public List<EventDto> getEventsBetweenDates(String calendarId, CalendarType calendarType, LocalDateTime leftDate, LocalDateTime rightDate) {
         return getEventsBetweenDatesInternal(calendarId, calendarType, leftDate, rightDate, null);
@@ -127,11 +109,15 @@ public class GoogleCalendarClient implements CalendarClient {
     public List<ResponseCreateEventDto> createEvents(String calendarId, List<CreateEventDto> createEventDtoList) {
         List<ResponseCreateEventDto> responseList = new ArrayList<>();
         List<GoogleJsonError> errors = new ArrayList<>();
+        List<String> labelIds = resolveLabelIds(calendarId, createEventDtoList);
+        Iterator<String> labelIdsIterator = labelIds.iterator();
 
         for (List<CreateEventDto> eventsChunk : partition(createEventDtoList, MAX_BATCH_SIZE)) {
             BatchRequest batchRequest = calendar.batch(httpRequest -> httpRequest.setReadTimeout(3 * 60000));
 
             for (CreateEventDto eventToCreate : eventsChunk) {
+                String labelId = labelIdsIterator.next();
+
                 JsonBatchCallback<Event> callback = new JsonBatchCallback<>() {
                     @Override
                     public void onFailure(GoogleJsonError e, HttpHeaders responseHeaders) {
@@ -149,16 +135,16 @@ public class GoogleCalendarClient implements CalendarClient {
                     }
                 };
 
-                String colorId = eventStatusService.getColorId(eventToCreate.getStatus());
-
                 Event newEvent = new Event()
                         .setSummary(eventToCreate.getSummary())
                         .setDescription(eventToCreate.getDescription())
-                        .setColorId(colorId)
+                        .setEventLabelId(labelId)
                         .setStart(new EventDateTime().setDateTime(new DateTime(eventToCreate.getStart())))
                         .setEnd(new EventDateTime().setDateTime(new DateTime(eventToCreate.getEnd())));
 
-                calendar.events().insert(calendarId, newEvent).queue(batchRequest, callback);
+                calendar.events().insert(calendarId, newEvent)
+                        .setEventLabelVersion(EVENT_LABEL_VERSION)
+                        .queue(batchRequest, callback);
             }
 
             batchRequest.execute();
@@ -174,6 +160,17 @@ public class GoogleCalendarClient implements CalendarClient {
         }
 
         return responseList;
+    }
+
+    private List<String> resolveLabelIds(String calendarId, List<CreateEventDto> createEventDtoList) {
+        List<String> labelIds = new ArrayList<>();
+
+        for (CreateEventDto eventToCreate : createEventDtoList) {
+            String colorHex = eventStatusService.getColorId(eventToCreate.getStatus());
+            labelIds.add(labelService.getLabelIdByHex(calendarId, colorHex));
+        }
+
+        return labelIds;
     }
 
     @SneakyThrows
@@ -259,7 +256,7 @@ public class GoogleCalendarClient implements CalendarClient {
         Stream<EventDto> eventDtoStream = events.stream()
                 .flatMap(e -> e.getItems().stream())
                 .filter(this::isDefaultEvent)
-                .map(event -> buildEvent(event, calendarType));
+                .map(event -> buildEvent(event, calendarType, calendarId));
 
         if (eventName != null) {
             eventDtoStream = eventDtoStream.filter(eventDto -> eventDto.getSummary().equals(eventName));
@@ -318,7 +315,7 @@ public class GoogleCalendarClient implements CalendarClient {
         return events;
     }
 
-    private EventDto buildEvent(com.google.api.services.calendar.model.Event event, CalendarType calendarType) {
+    private EventDto buildEvent(com.google.api.services.calendar.model.Event event, CalendarType calendarType, String calendarId) {
         EventStatus eventStatus;
         if (calendarType == CalendarType.CANCELLED) {
             eventStatus = EventStatus.UNPLANNED_CANCELLED; // TODO если ивент пришел из отмененного календаря, то надо тоже высчитывать статус, они там не только незапланированные. поэтому сейчас учитываем этот календарь некорректно
@@ -326,7 +323,7 @@ public class GoogleCalendarClient implements CalendarClient {
             eventStatus = null;
         } else {
             PrimaryEventData primaryEventData = PrimaryEventData.builder()
-                    .colorId(event.getColorId())
+                    .colorHex(colorService.getColorHex(event, calendarId))
                     .name(event.getSummary())
                     .eventStart(event.getStart().getDateTime())
                     .build();
