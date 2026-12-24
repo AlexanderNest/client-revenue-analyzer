@@ -254,6 +254,36 @@ public class EventsAnalyzerControllerTest extends AbstractControllerTest {
     }
 
     @Test
+    public void getClientStatisticWithoutMeetings() throws Exception {
+        User user = userRepository.findByUsername(USERNAME);
+        Client client = clientRepository.findClientByNameAndUserId("testName1", user.getId());
+        client.setAcquisitionSource("referral");
+        clientRepository.save(client);
+
+        when(googleCalendarClient.getEventsBetweenDates(
+                eq(user.getMainCalendar()), eq(CalendarType.MAIN), any(), any(), eq(client.getName())))
+                .thenReturn(List.of());
+
+        mockMvc.perform(
+                        get("/events/analyzer/getClientStatistic")
+                                .header("X-username", user.getUsername())
+                                .param("clientName", client.getName())
+                                .contentType(MediaType.APPLICATION_JSON)
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(client.getId()))
+                .andExpect(jsonPath("$.name").value(client.getName()))
+                .andExpect(jsonPath("$.startDate").isNotEmpty())
+                .andExpect(jsonPath("$.acquisitionSource").value("referral"))
+                .andExpect(jsonPath("$.incomePerHour").value(1000))
+                .andExpect(jsonPath("$.successfulEventsCount").value(0))
+                .andExpect(jsonPath("$.plannedCancelledEventsCount").value(0))
+                .andExpect(jsonPath("$.notPlannedCancelledEventsCount").value(0))
+                .andExpect(jsonPath("$.promoEventsCount").value(0))
+                .andExpect(jsonPath("$.totalIncome").value(0.0));
+    }
+
+    @Test
     public void getClientStatisticShouldReturnStatisticForOneClient() throws Exception {
         User user = createUser("myUser");
 

@@ -53,7 +53,7 @@ public class TestDataService {
     private static final DateTimeFormatter EVENT_DATE_FORMATTER =
             DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC);
 
-    private static final List<String> ACQUISITION_SOURCES = List.of("instagram", "telegram", "vk", "referal");
+    private static final List<String> ACQUISITION_SOURCES = List.of("instagram", "telegram", "vk", "referral");
 
     /**
      * У прошедших встреч статус SUCCESS должен встречаться заметно чаще остальных
