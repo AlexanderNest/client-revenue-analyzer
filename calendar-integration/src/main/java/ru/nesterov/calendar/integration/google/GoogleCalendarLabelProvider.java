@@ -12,7 +12,7 @@ import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
-public class GoogleCalendarCacheService {
+public class GoogleCalendarLabelProvider {
     private final Calendar calendar;
 
     @SneakyThrows

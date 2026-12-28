@@ -6,7 +6,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import ru.nesterov.calendar.integration.exception.CalendarIntegrationException;
-import ru.nesterov.calendar.integration.google.GoogleCalendarCacheService;
+import ru.nesterov.calendar.integration.google.GoogleCalendarLabelProvider;
 import ru.nesterov.calendar.integration.google.GoogleCalendarLabelService;
 
 import java.util.Map;
@@ -25,7 +25,7 @@ class GoogleLabelServiceTest {
     private static final String CALENDAR_ID = "calendar-id";
 
     @Mock
-    private GoogleCalendarCacheService cacheService;
+    private GoogleCalendarLabelProvider cacheService;
 
     private GoogleCalendarLabelService labelService;
 

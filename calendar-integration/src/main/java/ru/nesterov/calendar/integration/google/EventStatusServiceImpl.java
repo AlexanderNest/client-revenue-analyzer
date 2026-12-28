@@ -63,7 +63,7 @@ public class EventStatusServiceImpl implements EventStatusService {
         throw new UnknownEventColorIdIntegrationException(primaryEventData.getColorHex(), primaryEventData.getName(), primaryEventData.getEventStart());
     }
 
-    public String getColorId(EventStatus eventStatus) {
+    public String getColorHex(EventStatus eventStatus) {
 
         List<String> colorList;
 

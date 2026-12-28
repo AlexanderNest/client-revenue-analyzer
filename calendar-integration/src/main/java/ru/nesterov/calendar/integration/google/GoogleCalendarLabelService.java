@@ -1,16 +1,12 @@
 package ru.nesterov.calendar.integration.google;
 
 import lombok.RequiredArgsConstructor;
-import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import ru.nesterov.calendar.integration.exception.CalendarIntegrationException;
 
-import java.util.HashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Кэш меток календаря: labelId -> backgroundColor (hex).
@@ -20,10 +16,10 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 @RequiredArgsConstructor
 public class GoogleCalendarLabelService {
-    private final GoogleCalendarCacheService cacheService;
+    private final GoogleCalendarLabelProvider labelProvider;
 
     public String getLabelHex(String calendarId, String labelId) {
-        return cacheService.parseLabels(calendarId).get(labelId);
+        return labelProvider.parseLabels(calendarId).get(labelId);
     }
 
     public String getLabelIdByHex(String calendarId, String colorHex) {
@@ -38,7 +34,7 @@ public class GoogleCalendarLabelService {
             );
         }
 
-        Map<String, String> labels = cacheService.parseLabels(calendarId);
+        Map<String, String> labels = labelProvider.parseLabels(calendarId);
         return labels.entrySet().stream()
                 .filter(entry -> normalizedHex.equals(entry.getValue()))
                 .map(Map.Entry::getKey)

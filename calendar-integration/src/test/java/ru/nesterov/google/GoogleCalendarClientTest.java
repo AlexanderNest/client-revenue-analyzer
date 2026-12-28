@@ -18,7 +18,6 @@ import ru.nesterov.calendar.integration.dto.EventStatus;
 import ru.nesterov.calendar.integration.dto.ResponseCreateEventDto;
 import ru.nesterov.calendar.integration.exception.CalendarIntegrationException;
 import ru.nesterov.calendar.integration.google.GoogleCalendarClient;
-import ru.nesterov.calendar.integration.google.GoogleCalendarColorService;
 import ru.nesterov.calendar.integration.google.GoogleCalendarLabelService;
 import ru.nesterov.calendar.integration.service.EventStatusService;
 
@@ -49,8 +48,6 @@ class GoogleCalendarClientTest {
     @Mock
     private EventStatusService eventStatusService;
     @Mock
-    private GoogleCalendarColorService colorService;
-    @Mock
     private GoogleCalendarLabelService labelService;
     @Mock
     private Calendar.Events events;
@@ -64,7 +61,7 @@ class GoogleCalendarClientTest {
     @BeforeEach
     void setUp() {
         googleCalendarClient = new GoogleCalendarClient(
-                calendar, objectMapper, eventStatusService, colorService, labelService
+                calendar, objectMapper, eventStatusService, labelService
         );
     }
 
@@ -81,13 +78,13 @@ class GoogleCalendarClientTest {
         List<ResponseCreateEventDto> result = googleCalendarClient.createEvents(CALENDAR_ID, List.of());
 
         assertTrue(result.isEmpty());
-        verifyNoInteractions(calendar, eventStatusService, colorService, labelService, batchRequest);
+        verifyNoInteractions(calendar, eventStatusService, labelService, batchRequest);
     }
 
     @Test
     void createEventsPassesResolvedLabelIdToGoogleEvent() throws Exception {
         stubEventInsert();
-        when(eventStatusService.getColorId(EventStatus.SUCCESS)).thenReturn("#7ae7bf");
+        when(eventStatusService.getColorHex(EventStatus.SUCCESS)).thenReturn("#7ae7bf");
         when(labelService.getLabelIdByHex(CALENDAR_ID, "#7ae7bf")).thenReturn("label-green");
 
         googleCalendarClient.createEvents(CALENDAR_ID, List.of(createEvent(EventStatus.SUCCESS)));
@@ -104,7 +101,7 @@ class GoogleCalendarClientTest {
     @Test
     void createEventsUsesNoLabelWhenStatusColorIsNull() throws Exception {
         stubEventInsert();
-        when(eventStatusService.getColorId(EventStatus.PLANNED)).thenReturn(null);
+        when(eventStatusService.getColorHex(EventStatus.PLANNED)).thenReturn(null);
         when(labelService.getLabelIdByHex(CALENDAR_ID, null)).thenReturn(null);
 
         googleCalendarClient.createEvents(CALENDAR_ID, List.of(createEvent(EventStatus.PLANNED)));
@@ -119,7 +116,7 @@ class GoogleCalendarClientTest {
 
     @Test
     void createEventsDoesNotSendBatchWhenLabelHexIsUnknown() throws Exception {
-        when(eventStatusService.getColorId(EventStatus.SUCCESS)).thenReturn("#123456");
+        when(eventStatusService.getColorHex(EventStatus.SUCCESS)).thenReturn("#123456");
         when(labelService.getLabelIdByHex(CALENDAR_ID, "#123456"))
                 .thenThrow(new CalendarIntegrationException("Не найден labelId для цвета события [#123456]"));
 
@@ -137,8 +134,8 @@ class GoogleCalendarClientTest {
     @Test
     void createEventsResolvesLabelsForAllChunksInOrder() throws Exception {
         stubEventInsert();
-        when(eventStatusService.getColorId(EventStatus.SUCCESS)).thenReturn("#7ae7bf");
-        when(eventStatusService.getColorId(EventStatus.REQUIRES_SHIFT)).thenReturn("#fbd75b");
+        when(eventStatusService.getColorHex(EventStatus.SUCCESS)).thenReturn("#7ae7bf");
+        when(eventStatusService.getColorHex(EventStatus.REQUIRES_SHIFT)).thenReturn("#fbd75b");
         when(labelService.getLabelIdByHex(CALENDAR_ID, "#7ae7bf")).thenReturn("label-green");
         when(labelService.getLabelIdByHex(CALENDAR_ID, "#fbd75b")).thenReturn("label-yellow");
 
@@ -166,8 +163,8 @@ class GoogleCalendarClientTest {
 
     @Test
     void createEventsDoesNotCreateEarlierChunksWhenLaterChunkHasUnknownHex() throws Exception {
-        when(eventStatusService.getColorId(EventStatus.SUCCESS)).thenReturn("#7ae7bf");
-        when(eventStatusService.getColorId(EventStatus.REQUIRES_SHIFT)).thenReturn("#123456");
+        when(eventStatusService.getColorHex(EventStatus.SUCCESS)).thenReturn("#7ae7bf");
+        when(eventStatusService.getColorHex(EventStatus.REQUIRES_SHIFT)).thenReturn("#123456");
         when(labelService.getLabelIdByHex(CALENDAR_ID, "#7ae7bf")).thenReturn("label-green");
         when(labelService.getLabelIdByHex(CALENDAR_ID, "#123456"))
                 .thenThrow(new CalendarIntegrationException("Не найден labelId для цвета события [#123456]"));
