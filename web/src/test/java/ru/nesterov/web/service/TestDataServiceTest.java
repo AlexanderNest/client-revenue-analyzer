@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import ru.nesterov.calendar.integration.dto.CreateEventDto;
@@ -26,6 +27,7 @@ import ru.nesterov.core.service.dto.UserDto;
 import ru.nesterov.core.service.testdata.TestDataCreationStatus;
 import ru.nesterov.core.service.testdata.TestDataService;
 import ru.nesterov.core.service.user.UserService;
+import ru.nesterov.web.config.TestGoogleCalendarConfig;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -54,6 +56,7 @@ import static org.mockito.Mockito.when;
 
 @SpringBootTest
 @TestPropertySource(properties = {"app.test.data.enabled=true", "app.test.data.client.limit=3"})
+@Import(TestGoogleCalendarConfig.class)
 public class TestDataServiceTest {
     private static final int EXPECTED_CLIENTS_COUNT = 3;
     private static final int MIN_EVENTS_PER_CLIENT = 5;

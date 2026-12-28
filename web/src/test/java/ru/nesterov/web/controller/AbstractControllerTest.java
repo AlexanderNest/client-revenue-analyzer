@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import ru.nesterov.calendar.integration.google.GoogleCalendarClient;
@@ -14,6 +15,7 @@ import ru.nesterov.core.entity.User;
 import ru.nesterov.core.repository.ClientRepository;
 import ru.nesterov.core.repository.PriceChangeHistoryRepository;
 import ru.nesterov.core.repository.UserRepository;
+import ru.nesterov.web.config.TestGoogleCalendarConfig;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -21,6 +23,7 @@ import java.util.List;
 
 @AutoConfigureMockMvc
 @SpringBootTest
+@Import(TestGoogleCalendarConfig.class)
 public abstract class AbstractControllerTest {
     @Autowired
     protected MockMvc mockMvc;

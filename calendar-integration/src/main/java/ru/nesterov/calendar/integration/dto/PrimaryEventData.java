@@ -8,6 +8,6 @@ import lombok.Getter;
 @Builder
 public class PrimaryEventData {
     private String name;
-    private String colorId;
+    private String colorHex;
     private DateTime eventStart;
 }
